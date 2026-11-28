@@ -42,6 +42,7 @@
               {{ anonymousoverflow_container_network }}
           register: anonymousoverflow_network_deletion_result
           changed_when: anonymousoverflow_container_network in anonymousoverflow_network_deletion_result.stdout
+          failed_when: anonymousoverflow_network_deletion_result.rc != 0 and 'not found' not in anonymousoverflow_network_deletion_result.stderr
 
     - name: Ensure AnonymousOverflow path does not exist
       ansible.builtin.file:
