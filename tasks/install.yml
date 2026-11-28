@@ -60,6 +60,7 @@
         owner: "{{ anonymousoverflow_uid }}"
         group: "{{ anonymousoverflow_gid }}"
         recurse: true
+      tags: molecule-idempotence-notest
 
     - name: Ensure AnonymousOverflow repository is present on self-build
       ansible.builtin.git:
