@@ -17,6 +17,8 @@ anonymousoverflow_base_path: "/{{ anonymousoverflow_identifier }}"
 # Only "release" tag is available
 anonymousoverflow_version: release
 
+anonymousoverflow_architecture: amd64
+
 anonymousoverflow_uid: ""
 anonymousoverflow_gid: ""
 

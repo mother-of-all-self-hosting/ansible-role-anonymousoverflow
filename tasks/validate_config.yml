@@ -24,6 +24,12 @@
     - anonymousoverflow_gid
     - anonymousoverflow_environment_variable_jwt_signing_secret
 
+- name: Fail if AnonymousOverflowarchitecture is not supported
+  ansible.builtin.fail:
+    msg: >-
+      Your configuration specifies a CPU architecture (`{{ anonymousoverflow_architecture }}`) which is not currently supported.
+  when: "anonymousoverflow_architecture not in ['amd64', 'arm32', 'arm64']"
+
 - name: Run if Traefik is enabled
   when: anonymousoverflow_container_labels_traefik_enabled | bool
   block:
