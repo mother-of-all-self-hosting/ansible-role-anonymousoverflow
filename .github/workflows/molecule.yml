@@ -30,7 +30,7 @@ permissions:
 
 jobs:
   molecule:
-    name: Run Molecule scenario 'default' on ${{ matrix.distro }}
+    name: Run Molecule scenario '${{ matrix.scenario }}' on ${{ matrix.distro }}
     runs-on: ubuntu-26.04
 
     # Same-repository pull requests already run via the push event;
@@ -43,6 +43,8 @@ jobs:
       matrix:
         distro:
           - ubuntu2604
+        scenario:
+          - default
       fail-fast: false
 
     env:
@@ -84,28 +86,27 @@ jobs:
 
       - name: Run Molecule
         working-directory: anonymousoverflow
-        run: molecule test --scenario-name default
+        run: molecule test --scenario-name ${{ matrix.scenario }}
 
-  # The self-build scenario compiles AnonymousOverflow from source, which is
-  # several minutes of runner time for a path that only changes when the version
-  # being built, the tasks doing the building, or the scenario itself changes.
-  # So it is gated on exactly that, and can always be asked for by hand through
-  # `workflow_dispatch`.
-  #
-  # Note that `anonymousoverflow_version` is the literal `release` and Renovate
-  # has nothing to bump it to (see bin/compute-next-tag.sh), so in practice this
-  # gate opens for changes to the role rather than for version bumps - which is
-  # why it looks at more than the version line.
+  # Self-building compiles AnonymousOverflow from the tag that `anonymousoverflow_version`
+  # points at, so it only changes behavior when that version changes. Branches
+  # are therefore gated on a version bump in defaults/main.yml. There is no
+  # main-branch run at all: automerge only merges branches that are already
+  # green, so a main-side rerun would be redundant.
   selfbuild-gate:
-    name: Decide whether the self-build scenario has anything to test
+    name: Check whether the self-build scenario needs to run
     runs-on: ubuntu-26.04
 
     if: >-
-      github.event_name != 'pull_request'
-      || github.event.pull_request.head.repo.full_name != github.repository
+      github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'push' && github.ref != 'refs/heads/main')
+      || (
+        github.event_name == 'pull_request'
+        && github.event.pull_request.head.repo.full_name != github.repository
+      )
 
     outputs:
-      run: ${{ steps.decide.outputs.run }}
+      run: ${{ steps.gate.outputs.run }}
 
     steps:
       - name: Checkout repository
@@ -113,56 +114,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Decide
-        id: decide
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          EVENT_NAME: ${{ github.event_name }}
-          PUSHED_FROM: ${{ github.event.before }}
+      - name: Check for a version bump against main
+        id: gate
         run: |
-          set -eu
-
-          if [ "$EVENT_NAME" = 'workflow_dispatch' ]; then
-            echo 'Asked for by hand'
+          if [ "${{ github.event_name }}" = 'workflow_dispatch' ]; then
             echo 'run=true' >> "$GITHUB_OUTPUT"
+            echo 'Manually dispatched - running the self-build scenario'
             exit 0
           fi
-
-          if [ "$GITHUB_REF_NAME" = "$DEFAULT_BRANCH" ]; then
-            # Everything this push added, which may be more than one commit.
-            base="${PUSHED_FROM:-}"
-            if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-              base="$(git rev-parse HEAD^ 2>/dev/null || true)"
-            fi
+          if git diff origin/main...HEAD -- defaults/main.yml | grep -qE '^[+-][^+-]*_version:'; then
+            echo 'run=true' >> "$GITHUB_OUTPUT"
+            echo 'A version changed relative to main - running the self-build scenario'
           else
-            # Everything since the branch left the default branch, so that a
-            # force-pushed branch (which is how Renovate updates its own) is
-            # still compared against what it will be merged into.
-            base="$(git merge-base "origin/$DEFAULT_BRANCH" HEAD || true)"
+            echo 'run=false' >> "$GITHUB_OUTPUT"
+            echo 'No version changed relative to main - skipping the self-build scenario'
           fi
-
-          if [ -z "$base" ]; then
-            echo 'No baseline to compare against, so running to be safe'
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if git diff --name-only "$base" HEAD \
-            | grep -qE '^(tasks/install[.]yml|molecule/default-selfbuild/)'; then
-            echo 'The self-building tasks or the scenario itself changed'
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          if git diff -U0 "$base" HEAD -- defaults/main.yml \
-            | grep -qE '^[+-][A-Za-z0-9_]+_version:'; then
-            echo 'A version in defaults/main.yml changed'
-            echo 'run=true' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo 'Nothing the self-build scenario tests has changed'
-          echo 'run=false' >> "$GITHUB_OUTPUT"
 
   molecule-selfbuild:
     name: Run Molecule scenario 'default-selfbuild' on ${{ matrix.distro }}
