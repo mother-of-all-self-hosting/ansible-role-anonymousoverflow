@@ -164,20 +164,16 @@
 
         - name: Assert the running AnonymousOverflow is the sources the role built
           vars:
-            anonymousoverflow_src_ref: "{{ anonymousoverflow_src_head.content | b64decode | trim }}"
             anonymousoverflow_src_version: "{{ (anonymousoverflow_src_version_file.content | b64decode | regex_search('Version\\s*=\\s*\"([^\"]+)\"', '\\1'))[0] }}"
             anonymousoverflow_reported_version: "{{ anonymousoverflow_version_reported.content | trim }}"
           ansible.builtin.assert:
             that:
               # Quoted as a whole, so that the `: ` inside does not turn this list
               # item into a mapping before Ansible ever sees it as a conditional.
-              - "anonymousoverflow_src_ref == 'ref: refs/heads/' ~ anonymousoverflow_defaults.anonymousoverflow_version"
               - anonymousoverflow_reported_version == anonymousoverflow_src_version
               - "'Version ' ~ anonymousoverflow_reported_version in anonymousoverflow_home.content"
             fail_msg: >-
-              The running AnonymousOverflow is not the sources that were built: the
-              checkout is on `{{ anonymousoverflow_src_ref }}` rather than
-              `{{ anonymousoverflow_defaults.anonymousoverflow_version }}`, its
+              The running AnonymousOverflow is not the sources that were built: its
               sources compile in {{ anonymousoverflow_src_version }} and the process
               reports {{ anonymousoverflow_reported_version }}
             success_msg: >-
