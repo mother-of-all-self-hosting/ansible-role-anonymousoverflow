@@ -66,6 +66,10 @@ It deliberately does not repeat the `default` scenario's work. What it checks is
 
 Because it compiles AnonymousOverflow from source, CI runs it only when the version being built, the tasks doing the building or the scenario itself changed — or on demand through the workflow's `workflow_dispatch` trigger.
 
+### `default-stale-container`
+
+Tests that AnonymousOverflow is still considered to need a restart when its configuration changed, but the service was not restarted afterwards (e.g. because a previous run failed midway).
+
 ## Running
 
 By default it is configured to run the scenarios on Ubuntu 26.04.
