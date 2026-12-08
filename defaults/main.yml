@@ -14,8 +14,8 @@ anonymousoverflow_enabled: true
 anonymousoverflow_identifier: anonymousoverflow
 anonymousoverflow_base_path: "/{{ anonymousoverflow_identifier }}"
 
-# Only "release" tag is available
-anonymousoverflow_version: release
+# renovate: datasource=docker depName=ghcr.io/httpjamesm/AnonymousOverflow versioning=semver
+anonymousoverflow_version: v1.14.1
 
 anonymousoverflow_architecture: amd64
 
