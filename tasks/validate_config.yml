@@ -24,7 +24,7 @@
     - anonymousoverflow_gid
     - anonymousoverflow_environment_variable_jwt_signing_secret
 
-- name: Fail if AnonymousOverflowarchitecture is not supported
+- name: Fail if AnonymousOverflow architecture is not supported
   ansible.builtin.fail:
     msg: >-
       Your configuration specifies a CPU architecture (`{{ anonymousoverflow_architecture }}`) which is not currently supported.
